@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#007bff" />
+  <meta name="description" content="تطبيق طلبات المنتجات الاحترافي" />
+  <title>نظام طلبات المنتجات</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 20px;
+      color: #222;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      padding: 28px;
+    }
+    .header {
+      text-align: center;
+      border-bottom: 2px solid #f1f1f1;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+    }
+    .logo {
+      width: 150px;
+      max-width: 100%;
+      margin-bottom: 10px;
+      border-radius: 14px;
+    }
+    .title {
+      margin: 8px 0 6px;
+      font-size: 30px;
+    }
+    .muted { color: #666; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .2s ease;
+      font-size: 16px;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.92; }
+    .pdf { background: #dc3545; }
+    .wa { background: #25D366; }
+    .reset { background: #6c757d; }
+    .category {
+      margin: 18px 0 10px;
+      padding: 12px 14px;
+      background: #007bff;
+      color: #fff;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 10px;
+      border-bottom: 1px solid #f2f2f2;
+    }
+    .name { font-size: 18px; font-weight: 600; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 135px;
+      justify-content: center;
+    }
+    .qty-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #e9ecef;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qty-btn:hover { background: #dfe3e7; }
+    .qty { min-width: 28px; text-align: center; font-size: 20px; font-weight: 700; }
+    .summary {
+      background: #f8f9fa;
+      border: 1px solid #ececec;
+      border-radius: 12px;
+      margin-top: 20px;
+      padding: 14px 16px;
+      font-weight: 700;
+    }
+    .notice {
+      margin-top: 14px;
+      background: #eef6ff;
+      border: 1px solid #cfe2ff;
+      color: #114b8b;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: none;
+    }
+    #pdf-export-area {
+      position: absolute;
+      left: -9999px;
+      top: -9999px;
+      width: 860px;
+      background: white;
+      padding: 30px;
+      color: #000;
+    }
+    @media (max-width: 640px) {
+      .container { padding: 18px; }
+      .toolbar { grid-template-columns: 1fr; }
+      .row { flex-direction: column; align-items: stretch; }
+      .controls { justify-content: flex-start; }
+      .title { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="icons/logo.png" alt="Logo" class="logo" />
+      <h1 class="title">طلب توريد منتجات</h1>
+      <p class="muted" id="currentDateTime"></p>
+    </div>
+
+    <div class="category">المشروبات</div>
+    <div class="row product-row" data-category="المشروبات" data-name="قهوة عربية">
+      <div class="name">قهوة عربية</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+    <div class="row product-row" data-category="المشروبات" data-name="شاي أحمر">
+      <div class="name">شاي أحمر</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+    <div class="row product-row" data-category="المشروبات" data-name="ماء معدني">
+      <div class="name">ماء معدني</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+
+    <div class="category">المأكولات</div>
+    <div class="row product-row" data-category="المأكولات" data-name="كرواسون زبدة">
+      <div class="name">كرواسون زبدة</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+    <div class="row product-row" data-category="المأكولات" data-name="معمول تمر">
+      <div class="name">معمول تمر</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+    <div class="row product-row" data-category="المأكولات" data-name="كوكيز شوكولاتة">
+      <div class="name">كوكيز شوكولاتة</div>
+      <div class="controls">
+        <button class="qty-btn" onclick="updateQty(this,-1)">-</button>
+        <span class="qty">0</span>
+        <button class="qty-btn" onclick="updateQty(this,1)">+</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summaryBox">إجمالي العناصر المختارة: 0</div>
+    <div class="notice" id="noticeBox"></div>
+
+    <div class="toolbar">
+      <button class="btn pdf" onclick="exportPDF()">تحميل PDF</button>
+      <button class="btn wa" onclick="sendWhatsApp()">واتساب</button>
+      <button class="btn reset" onclick="resetAll()">إعادة تعيين</button>
+    </div>
+  </div>
+
+  <div id="pdf-export-area"></div>
+
+  <script>
+    function updateDateTime() {
+      const now = new Date();
+      document.getElementById('currentDateTime').innerText = now.toLocaleString('ar-EG');
+    }
+
+    function showNotice(msg, autoHide = true) {
+      const el = document.getElementById('noticeBox');
+      el.innerText = msg;
+      el.style.display = 'block';
+      if (autoHide) {
+        clearTimeout(window.noticeTimer);
+        window.noticeTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+      }
+    }
+
+    function getSelectedItems() {
+      return Array.from(document.querySelectorAll('.product-row')).map(row => {
+        const qty = parseInt(row.querySelector('.qty').innerText, 10);
+        return {
+          category: row.dataset.category,
+          name: row.dataset.name,
+          qty
+        };
+      }).filter(item => item.qty > 0);
+    }
+
+    function refreshSummary() {
+      const total = getSelectedItems().reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('summaryBox').innerText = `إجمالي العناصر المختارة: ${total}`;
+    }
+
+    function updateQty(btn, change) {
+      const span = btn.parentElement.querySelector('.qty');
+      let val = parseInt(span.innerText, 10) + change;
+      if (val < 0) val = 0;
+      span.innerText = val;
+      refreshSummary();
+    }
+
+    function resetAll() {
+      document.querySelectorAll('.qty').forEach(el => el.innerText = '0');
+      refreshSummary();
+      showNotice('تمت إعادة تعيين جميع الكميات');
+    }
+
+    function buildGroupedRows(items) {
+      const groups = {};
+      items.forEach(item => {
+        if (!groups[item.category]) groups[item.category] = [];
+        groups[item.category].push(item);
+      });
+
+      return Object.keys(groups).map(category => `
+        <tr>
+          <td colspan="2" style="padding:12px;border:1px solid #000;background:#e9f2ff;font-weight:bold;text-align:right;">${category}</td>
+        </tr>
+        ${groups[category].map(item => `
+          <tr>
+            <td style="padding:12px;border:1px solid #000;font-weight:bold;">${item.name}</td>
+            <td style="padding:12px;border:1px solid #000;text-align:center;font-weight:bold;">${item.qty}</td>
+          </tr>
+        `).join('')}
+      `).join('');
+    }
+
+    async function exportPDF() {
+      const items = getSelectedItems();
+      if (!items.length) {
+        showNotice('اختر منتجًا واحدًا على الأقل قبل إنشاء ملف PDF');
+        return;
+      }
+
+      const exportArea = document.getElementById('pdf-export-area');
+      const now = new Date();
+      const fileDate = now.toISOString().slice(0, 10);
+
+      exportArea.innerHTML = `
+        <div style="direction:rtl;text-align:center;font-family:Segoe UI,Tahoma,sans-serif;">
+          <img src="icons/logo.png" style="width:150px;border-radius:12px;" />
+          <h1 style="font-size:34px;margin:16px 0 8px;">فاتورة طلب منتجات</h1>
+          <p style="font-size:18px;color:#444;">${now.toLocaleString('ar-EG')}</p>
+          <table style="width:100%;border-collapse:collapse;margin-top:22px;font-size:22px;">
+            <tr style="background:#eee;">
+              <th style="padding:12px;border:1px solid #000;">المنتج</th>
+              <th style="padding:12px;border:1px solid #000;">الكمية</th>
+            </tr>
+            ${buildGroupedRows(items)}
+          </table>
+        </div>
+      `;
+
+      const canvas = await html2canvas(exportArea, { scale: 2, useCORS: true });
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`طلب_توريد_${fileDate}.pdf`);
+      exportArea.innerHTML = '';
+    }
+
+    function sendWhatsApp() {
+      const items = getSelectedItems();
+      if (!items.length) {
+        showNotice('اختر منتجًا واحدًا على الأقل قبل إرسال الطلب عبر واتساب');
+        return;
+      }
+
+      let text = 'طلب جديد:%0A--------------------%0A';
+      let currentCategory = '';
+      items.forEach(item => {
+        if (item.category !== currentCategory) {
+          currentCategory = item.category;
+          text += `%0A*${currentCategory}*%0A`;
+        }
+        text += `- ${item.name}: ${item.qty}%0A`;
+      });
+      text += `%0Aالتاريخ: ${new Date().toLocaleString('ar-EG')}`;
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    updateDateTime();
+    refreshSummary();
+    setInterval(updateDateTime, 1000);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
